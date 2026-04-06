@@ -1,0 +1,20 @@
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 85s linear infinite;
+}
+
+.marquee-reverse {
+  display: flex;
+  width: max-content;
+  animation: marquee 85s linear infinite reverse;
+}
