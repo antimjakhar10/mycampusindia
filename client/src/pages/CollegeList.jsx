@@ -160,6 +160,29 @@ const CollegeList = () => {
   const paginated = filtered.slice(start, start + perPage);
   const totalPages = Math.ceil(filtered.length / perPage);
 
+  const getPageNumbers = () => {
+  const pages = [];
+
+  if (totalPages <= 5) {
+    for (let i = 1; i <= totalPages; i++) pages.push(i);
+  } else {
+    pages.push(1);
+
+    if (page > 3) pages.push("...");
+
+    const startPage = Math.max(2, page - 1);
+    const endPage = Math.min(totalPages - 1, page + 1);
+
+    for (let i = startPage; i <= endPage; i++) pages.push(i);
+
+    if (page < totalPages - 2) pages.push("...");
+
+    pages.push(totalPages);
+  }
+
+  return pages;
+};
+
   return (
     <div className="bg-gray-100 pt-[111px]">
       <div
@@ -296,21 +319,53 @@ const CollegeList = () => {
             <UniversityCard key={college._id} uni={college} />
           ))}
 
-          <div className="flex gap-3 justify-center pt-10 flex-wrap">
-            {[...Array(totalPages)].map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setPage(i + 1)}
-                className={`px-4 py-2 border rounded ${
-                  page === i + 1
-                    ? "bg-blue-600 text-white"
-                    : "bg-white hover:bg-gray-100"
-                }`}
-              >
-                {i + 1}
-              </button>
-            ))}
-          </div>
+          {totalPages > 1 && (
+  <div className="flex gap-2 justify-center pt-10 flex-wrap items-center">
+    <button
+      onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
+      disabled={page === 1}
+      className={`px-4 py-2 border rounded font-medium ${
+        page === 1
+          ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+          : "bg-white hover:bg-gray-100 text-gray-700"
+      }`}
+    >
+      Prev
+    </button>
+
+    {getPageNumbers().map((item, index) =>
+      item === "..." ? (
+        <span key={`dots-${index}`} className="px-2 py-2 text-gray-500">
+          ...
+        </span>
+      ) : (
+        <button
+          key={item}
+          onClick={() => setPage(item)}
+          className={`px-4 py-2 border rounded font-medium ${
+            page === item
+              ? "bg-blue-600 text-white border-blue-600"
+              : "bg-white hover:bg-gray-100 text-gray-700"
+          }`}
+        >
+          {item}
+        </button>
+      )
+    )}
+
+    <button
+      onClick={() => setPage((prev) => Math.min(prev + 1, totalPages))}
+      disabled={page === totalPages}
+      className={`px-4 py-2 border rounded font-medium ${
+        page === totalPages
+          ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+          : "bg-white hover:bg-gray-100 text-gray-700"
+      }`}
+    >
+      Next
+    </button>
+  </div>
+)}
         </div>
       </div>
 

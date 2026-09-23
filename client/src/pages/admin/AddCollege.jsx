@@ -1,7 +1,38 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
+import ReactQuill from "react-quill-new";
+import "react-quill-new/dist/quill.snow.css";
 import "./FormLayout.css";
 import "./AddCollege.css";
+import { getImageUrl } from "../../utils/imageHelper";
+
+const quillModules = {
+  toolbar: [
+    [{ header: [1, 2, 3, false] }],
+    ["bold", "italic", "underline", "strike"],
+    [{ list: "ordered" }, { list: "bullet" }],
+    [{ color: [] }, { background: [] }],
+    [{ align: [] }],
+    ["link", "blockquote", "code-block"],
+    ["clean"],
+  ],
+};
+
+const quillFormats = [
+  "header",
+  "bold",
+  "italic",
+  "underline",
+  "strike",
+  "list",
+  "bullet",
+  "color",
+  "background",
+  "align",
+  "link",
+  "blockquote",
+  "code-block",
+];
 
 function AddCollege({ isAdmin = false }) {
   const [streams, setStreams] = useState([]);
@@ -15,6 +46,10 @@ function AddCollege({ isAdmin = false }) {
   const [showAllCourses, setShowAllCourses] = useState(false);
   const [showAllFacilities, setShowAllFacilities] = useState(false);
   const [showAllPlacements, setShowAllPlacements] = useState(false);
+  const [streamSearch, setStreamSearch] = useState("");
+  const [courseSearch, setCourseSearch] = useState("");
+  const [facilitySearch, setFacilitySearch] = useState("");
+  const [placementSearch, setPlacementSearch] = useState("");
 
   const [newPlacement, setNewPlacement] = useState({
     name: "",
@@ -113,8 +148,11 @@ function AddCollege({ isAdmin = false }) {
   };
 
   const handleImageUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
     const formData = new FormData();
-    formData.append("image", e.target.files[0]);
+    formData.append("image", file);
 
     const res = await axios.post(
       `${import.meta.env.VITE_API_URL}/upload`,
@@ -155,10 +193,9 @@ function AddCollege({ isAdmin = false }) {
 
   const handleGalleryUpload = async (e) => {
     const files = Array.from(e.target.files);
-
     const uploadedImages = [];
 
-    for (let file of files) {
+    for (const file of files) {
       const formData = new FormData();
       formData.append("image", file);
 
@@ -177,8 +214,11 @@ function AddCollege({ isAdmin = false }) {
   };
 
   const handlePlacementLogoUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
     const formData = new FormData();
-    formData.append("image", e.target.files[0]);
+    formData.append("image", file);
 
     const res = await axios.post(
       `${import.meta.env.VITE_API_URL}/upload`,
@@ -190,6 +230,40 @@ function AddCollege({ isAdmin = false }) {
       logo: res.data.image,
     });
   };
+
+  const filterByName = (items = [], search = "") => {
+    const q = search.toLowerCase().trim();
+    if (!q) return items;
+
+    return items.filter((item) =>
+      String(item.name || "")
+        .toLowerCase()
+        .includes(q),
+    );
+  };
+
+  const filteredStreams = filterByName(streams, streamSearch);
+  const filteredCourses = filterByName(courses, courseSearch);
+  const filteredFacilities = filterByName(facilities, facilitySearch);
+  const filteredPlacements = filterByName(placements, placementSearch);
+
+  const STREAM_LIMIT = 15;
+
+const visibleStreams = showAllStreams
+  ? filteredStreams
+  : filteredStreams.slice(0, STREAM_LIMIT);
+
+const visibleCourses = showAllCourses
+  ? filteredCourses
+  : filteredCourses.slice(0, STREAM_LIMIT);
+
+const visibleFacilities = showAllFacilities
+  ? filteredFacilities
+  : filteredFacilities.slice(0, STREAM_LIMIT);
+
+const visiblePlacements = showAllPlacements
+  ? filteredPlacements
+  : filteredPlacements.slice(0, STREAM_LIMIT);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -207,27 +281,20 @@ function AddCollege({ isAdmin = false }) {
         })),
       fees: college.fees,
       images: college.images,
-
-      // 🔥 SEO FIX
       seoTitle: college.seoTitle,
       seoDescription: college.seoDescription,
-
       seoTags: college.seoTags
         ? college.seoTags.split(",").map((tag) => tag.trim())
         : [],
     };
 
-    console.log("FINAL DATA:", formattedData);
-
     const user = JSON.parse(localStorage.getItem("user"));
-
-    console.log("USER:", user);
 
     await axios.post(`${import.meta.env.VITE_API_URL}/api/colleges/add`, {
       ...formattedData,
       status: isAdmin ? "approved" : "pending",
       addedBy: isAdmin ? "admin" : "user",
-      userId: user?.id, // 🔥 ONLY THIS
+      userId: user?.id,
     });
 
     alert("College Added Successfully");
@@ -239,11 +306,7 @@ function AddCollege({ isAdmin = false }) {
 
       <div className="admin-form-card">
         <form className="admin-form" onSubmit={handleSubmit}>
-          {/* TOP GRID */}
-
           <div className="college-top-grid">
-            {/* LEFT COLUMN */}
-
             <div className="college-left">
               <div className="admin-form-group">
                 <label>University/College Name</label>
@@ -262,8 +325,13 @@ function AddCollege({ isAdmin = false }) {
 
               {college.image && (
                 <img
-                  src={`${import.meta.env.VITE_API_URL}${college.image}`}
+                  src={getImageUrl(college.image)}
+                  alt="Logo Preview"
                   className="logo-preview"
+                  onError={(e) => {
+                    e.target.src =
+                      "https://via.placeholder.com/200x120?text=No+Image";
+                  }}
                 />
               )}
 
@@ -307,17 +375,26 @@ function AddCollege({ isAdmin = false }) {
               </div>
             </div>
 
-            {/* RIGHT COLUMN */}
-
             <div className="college-right">
               <div className="admin-form-group">
                 <label>University/College Description</label>
-                <textarea
-                  name="description"
-                  rows="12"
-                  onChange={handleChange}
-                />
+                <div className="quill-wrapper quill-lg">
+                  <ReactQuill
+                    theme="snow"
+                    value={college.description}
+                    onChange={(value) =>
+                      setCollege((prev) => ({
+                        ...prev,
+                        description: value,
+                      }))
+                    }
+                    modules={quillModules}
+                    formats={quillFormats}
+                    placeholder="Enter description..."
+                  />
+                </div>
               </div>
+
               <div className="admin-form-group">
                 <label>SEO Title</label>
                 <input
@@ -333,6 +410,7 @@ function AddCollege({ isAdmin = false }) {
                   name="seoDescription"
                   value={college.seoDescription}
                   onChange={handleChange}
+                  placeholder="Enter SEO description... You can also paste links if needed"
                 />
               </div>
 
@@ -345,8 +423,6 @@ function AddCollege({ isAdmin = false }) {
                 />
               </div>
 
-              {/* GALLERY */}
-
               <div className="admin-form-group">
                 <label>Gallery Images</label>
                 <input type="file" multiple onChange={handleGalleryUpload} />
@@ -357,19 +433,18 @@ function AddCollege({ isAdmin = false }) {
                   college.images.map((img, index) => (
                     <img
                       key={index}
-                      src={
-                        img.startsWith("/uploads")
-                          ? `${import.meta.env.VITE_API_URL}${img}`
-                          : `${import.meta.env.VITE_API_URL}/uploads/${img}`
-                      }
+                      src={getImageUrl(img)}
+                      alt={`Gallery ${index + 1}`}
                       className="gallery-img"
+                      onError={(e) => {
+                        e.target.src =
+                          "https://via.placeholder.com/200x120?text=No+Image";
+                      }}
                     />
                   ))}
               </div>
             </div>
           </div>
-
-          {/* STREAMS */}
 
           <div className="full-width-section">
             <div className="stream-header">
@@ -380,6 +455,8 @@ function AddCollege({ isAdmin = false }) {
                   type="text"
                   placeholder="Search"
                   className="stream-search"
+                  value={streamSearch}
+                  onChange={(e) => setStreamSearch(e.target.value)}
                 />
 
                 <button
@@ -387,7 +464,6 @@ function AddCollege({ isAdmin = false }) {
                   className="add-stream-btn"
                   onClick={async () => {
                     const name = prompt("Enter Stream Name");
-
                     if (!name) return;
 
                     await axios.post(
@@ -406,7 +482,7 @@ function AddCollege({ isAdmin = false }) {
             <div
               className={`streams-grid ${!showAllStreams ? "mobile-limit" : ""}`}
             >
-              {streams.map((stream) => (
+              {visibleStreams.map((stream) => (
                 <div key={stream._id} className="stream-row">
                   <div className="stream-left">
                     <input
@@ -415,7 +491,6 @@ function AddCollege({ isAdmin = false }) {
                       checked={college.streams.includes(stream.name)}
                       onChange={() => handleStreamSelect(stream.name)}
                     />
-
                     <span>{stream.name}</span>
                   </div>
 
@@ -425,14 +500,11 @@ function AddCollege({ isAdmin = false }) {
                       type="button"
                       onClick={async () => {
                         const newName = prompt("Edit Stream", stream.name);
-
                         if (!newName) return;
 
                         await axios.put(
                           `${import.meta.env.VITE_API_URL}/api/streams/${stream._id}`,
-                          {
-                            name: newName,
-                          },
+                          { name: newName },
                         );
 
                         fetchStreams();
@@ -472,8 +544,6 @@ function AddCollege({ isAdmin = false }) {
             )}
           </div>
 
-          {/* COURSES */}
-
           <div className="full-width-section">
             <div className="stream-header">
               <h3>Select Courses</h3>
@@ -483,6 +553,8 @@ function AddCollege({ isAdmin = false }) {
                   type="text"
                   placeholder="Search"
                   className="stream-search"
+                  value={courseSearch}
+                  onChange={(e) => setCourseSearch(e.target.value)}
                 />
 
                 <button
@@ -490,7 +562,6 @@ function AddCollege({ isAdmin = false }) {
                   className="add-stream-btn"
                   onClick={async () => {
                     const name = prompt("Enter Course Name");
-
                     if (!name) return;
 
                     await axios.post(
@@ -509,7 +580,7 @@ function AddCollege({ isAdmin = false }) {
             <div
               className={`streams-grid ${!showAllCourses ? "mobile-limit" : ""}`}
             >
-              {courses.map((course) => (
+              {visibleCourses.map((course) => (
                 <div key={course._id} className="stream-row">
                   <div className="stream-left">
                     <input
@@ -517,7 +588,6 @@ function AddCollege({ isAdmin = false }) {
                       checked={selectedCourses.includes(course.name)}
                       onChange={() => handleCourseSelect(course.name)}
                     />
-
                     <span>{course.name}</span>
                   </div>
 
@@ -527,14 +597,11 @@ function AddCollege({ isAdmin = false }) {
                       type="button"
                       onClick={async () => {
                         const newName = prompt("Edit Course", course.name);
-
                         if (!newName) return;
 
                         await axios.put(
                           `${import.meta.env.VITE_API_URL}/api/courses/${course._id}`,
-                          {
-                            name: newName,
-                          },
+                          { name: newName },
                         );
 
                         fetchCourses();
@@ -574,8 +641,6 @@ function AddCollege({ isAdmin = false }) {
             )}
           </div>
 
-          {/* FACILITIES */}
-
           <div className="full-width-section">
             <div className="stream-header">
               <h3>Select Facilities</h3>
@@ -585,6 +650,8 @@ function AddCollege({ isAdmin = false }) {
                   type="text"
                   placeholder="Search"
                   className="stream-search"
+                  value={facilitySearch}
+                  onChange={(e) => setFacilitySearch(e.target.value)}
                 />
 
                 <button
@@ -592,7 +659,6 @@ function AddCollege({ isAdmin = false }) {
                   className="add-stream-btn"
                   onClick={async () => {
                     const name = prompt("Enter Facility Name");
-
                     if (!name) return;
 
                     await axios.post(
@@ -609,9 +675,11 @@ function AddCollege({ isAdmin = false }) {
             </div>
 
             <div
-              className={`streams-grid ${!showAllFacilities ? "mobile-limit" : ""}`}
+              className={`streams-grid ${
+                !showAllFacilities ? "mobile-limit" : ""
+              }`}
             >
-              {facilities.map((facility) => (
+              {visibleFacilities.map((facility) => (
                 <div key={facility._id} className="stream-row">
                   <div className="stream-left">
                     <input
@@ -619,7 +687,6 @@ function AddCollege({ isAdmin = false }) {
                       checked={selectedFacilities.includes(facility.name)}
                       onChange={() => handleFacilitySelect(facility.name)}
                     />
-
                     <span>{facility.name}</span>
                   </div>
 
@@ -629,14 +696,11 @@ function AddCollege({ isAdmin = false }) {
                       type="button"
                       onClick={async () => {
                         const newName = prompt("Edit Facility", facility.name);
-
                         if (!newName) return;
 
                         await axios.put(
                           `${import.meta.env.VITE_API_URL}/api/facilities/${facility._id}`,
-                          {
-                            name: newName,
-                          },
+                          { name: newName },
                         );
 
                         fetchFacilities();
@@ -676,8 +740,6 @@ function AddCollege({ isAdmin = false }) {
             )}
           </div>
 
-          {/* PLACEMENTS */}
-
           <div className="full-width-section">
             <div className="stream-header">
               <h3>Select Placements</h3>
@@ -687,6 +749,8 @@ function AddCollege({ isAdmin = false }) {
                   type="text"
                   placeholder="Search"
                   className="stream-search"
+                  value={placementSearch}
+                  onChange={(e) => setPlacementSearch(e.target.value)}
                 />
 
                 <div className="placement-form">
@@ -748,9 +812,11 @@ function AddCollege({ isAdmin = false }) {
             </div>
 
             <div
-              className={`streams-grid ${!showAllPlacements ? "mobile-limit" : ""}`}
+              className={`streams-grid ${
+                !showAllPlacements ? "mobile-limit" : ""
+              }`}
             >
-              {placements.map((placement) => (
+              {visiblePlacements.map((placement) => (
                 <div key={placement._id} className="stream-row">
                   <div className="stream-left">
                     <input
@@ -758,7 +824,6 @@ function AddCollege({ isAdmin = false }) {
                       checked={selectedPlacements.includes(placement.name)}
                       onChange={() => handlePlacementSelect(placement.name)}
                     />
-
                     <span>{placement.name}</span>
                   </div>
 
@@ -768,14 +833,11 @@ function AddCollege({ isAdmin = false }) {
                       type="button"
                       onClick={async () => {
                         const newName = prompt("Edit Company", placement.name);
-
                         if (!newName) return;
 
                         await axios.put(
                           `${import.meta.env.VITE_API_URL}/api/placements/${placement._id}`,
-                          {
-                            name: newName,
-                          },
+                          { name: newName },
                         );
 
                         fetchPlacements();
@@ -814,8 +876,6 @@ function AddCollege({ isAdmin = false }) {
               </button>
             )}
           </div>
-
-          {/* FEES */}
 
           <div className="fees-section">
             <h3>Fees Structure</h3>

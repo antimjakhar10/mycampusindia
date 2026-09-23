@@ -96,6 +96,32 @@ background:#ef4444;
 color:white;
 }
 
+.empty-cell {
+  text-align: center;
+  padding: 30px !important;
+  color: #64748b;
+}
+
+.status-select {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: none;
+  color: white;
+  font-weight: 500;
+}
+
+.status-select.approved {
+  background: #22c55e;
+}
+
+.status-select.pending {
+  background: #f59e0b;
+}
+
+.status-select.rejected {
+  background: #ef4444;
+}
+
 /* ================= */
 /* Mobile */
 /* ================= */

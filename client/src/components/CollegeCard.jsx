@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { getImageUrl } from "../utils/imageHelper";
 
 const CollegeCard = ({ college }) => {
   return (
@@ -8,13 +9,12 @@ const CollegeCard = ({ college }) => {
     >
       <div className="bg-white rounded-xl shadow hover:shadow-xl transition p-6">
         <img
-          src={
-            college.image.startsWith("/uploads")
-              ? `${import.meta.env.VITE_API_URL}${college.image}`
-              : `${import.meta.env.VITE_API_URL}/uploads/${college.image}`
-          }
+          src={getImageUrl(college.image)}
           alt={college.name}
           className="h-28 object-contain mb-4 mx-auto"
+          onError={(e) => {
+            e.target.src = "https://via.placeholder.com/150?text=No";
+          }}
         />
 
         <h3 className="text-xl font-semibold mb-2">{college.name}</h3>

@@ -1,8 +1,39 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import axios from "axios";
+import ReactQuill from "react-quill-new";
+import "react-quill-new/dist/quill.snow.css";
 import "./FormLayout.css";
 import "./EditCollege.css";
+import { getImageUrl } from "../../utils/imageHelper";
+
+const quillModules = {
+  toolbar: [
+    [{ header: [1, 2, 3, false] }],
+    ["bold", "italic", "underline", "strike"],
+    [{ list: "ordered" }, { list: "bullet" }],
+    [{ color: [] }, { background: [] }],
+    [{ align: [] }],
+    ["link", "blockquote", "code-block"],
+    ["clean"],
+  ],
+};
+
+const quillFormats = [
+  "header",
+  "bold",
+  "italic",
+  "underline",
+  "strike",
+  "list",
+  "bullet",
+  "color",
+  "background",
+  "align",
+  "link",
+  "blockquote",
+  "code-block",
+];
 
 function EditCollege({ isAdmin = false }) {
   const [streams, setStreams] = useState([]);
@@ -13,6 +44,14 @@ function EditCollege({ isAdmin = false }) {
   const [selectedCourses, setSelectedCourses] = useState([]);
   const [selectedFacilities, setSelectedFacilities] = useState([]);
   const [selectedPlacements, setSelectedPlacements] = useState([]);
+  const [streamSearch, setStreamSearch] = useState("");
+  const [courseSearch, setCourseSearch] = useState("");
+  const [facilitySearch, setFacilitySearch] = useState("");
+  const [placementSearch, setPlacementSearch] = useState("");
+  const [showAllStreams, setShowAllStreams] = useState(false);
+  const [showAllCourses, setShowAllCourses] = useState(false);
+  const [showAllFacilities, setShowAllFacilities] = useState(false);
+  const [showAllPlacements, setShowAllPlacements] = useState(false);
 
   const { id } = useParams();
   const navigate = useNavigate();
@@ -109,6 +148,7 @@ function EditCollege({ isAdmin = false }) {
     }
   };
 
+
   const fetchCollege = async () => {
     try {
       const res = await axios.get(
@@ -146,15 +186,20 @@ function EditCollege({ isAdmin = false }) {
   };
 
   const handleChange = (e) => {
-    setCollege({
-      ...college,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+
+    setCollege((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
   const handleImageUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
     const formData = new FormData();
-    formData.append("image", e.target.files[0]);
+    formData.append("image", file);
 
     const res = await axios.post(
       `${import.meta.env.VITE_API_URL}/upload`,
@@ -195,10 +240,9 @@ function EditCollege({ isAdmin = false }) {
 
   const handleGalleryUpload = async (e) => {
     const files = Array.from(e.target.files);
-
     const uploadedImages = [];
 
-    for (let file of files) {
+    for (const file of files) {
       const formData = new FormData();
       formData.append("image", file);
 
@@ -216,12 +260,44 @@ function EditCollege({ isAdmin = false }) {
     });
   };
 
+  const filterByName = (items = [], search = "") => {
+    const q = search.toLowerCase().trim();
+    if (!q) return items;
+
+    return items.filter((item) =>
+      String(item.name || "")
+        .toLowerCase()
+        .includes(q),
+    );
+  };
+
+  const filteredStreams = filterByName(streams, streamSearch);
+  const filteredCourses = filterByName(courses, courseSearch);
+  const filteredFacilities = filterByName(facilities, facilitySearch);
+  const filteredPlacements = filterByName(placements, placementSearch);
+
+   const STREAM_LIMIT = 15;
+
+  const visibleStreams = showAllStreams
+    ? filteredStreams
+    : filteredStreams.slice(0, STREAM_LIMIT);
+
+  const visibleCourses = showAllCourses
+    ? filteredCourses
+    : filteredCourses.slice(0, STREAM_LIMIT);
+
+  const visibleFacilities = showAllFacilities
+    ? filteredFacilities
+    : filteredFacilities.slice(0, STREAM_LIMIT);
+
+  const visiblePlacements = showAllPlacements
+    ? filteredPlacements
+    : filteredPlacements.slice(0, STREAM_LIMIT);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     try {
-      console.log("Selected Placements:", selectedPlacements);
-
       const formattedData = {
         name: college.name,
         type: college.type,
@@ -241,14 +317,13 @@ function EditCollege({ isAdmin = false }) {
         image: college.image,
         images: college.images,
         seoTitle: college.seoTitle,
-seoDescription: college.seoDescription,
-seoTags: college.seoTags.split(","),
-
+        seoDescription: college.seoDescription,
+        seoTags: college.seoTags
+          ? college.seoTags.split(",").map((tag) => tag.trim())
+          : [],
         isPopular: college.isPopular,
         isTop: college.isTop,
       };
-
-      console.log("DATA SENT:", formattedData);
 
       await axios.put(`${import.meta.env.VITE_API_URL}/api/colleges/${id}`, {
         ...formattedData,
@@ -256,11 +331,9 @@ seoTags: college.seoTags.split(","),
       });
 
       alert("University updated successfully");
-
       navigate("/admin/colleges");
     } catch (err) {
       console.log("UPDATE ERROR:", err);
-
       alert("Update failed. Check console.");
     }
   };
@@ -271,11 +344,7 @@ seoTags: college.seoTags.split(","),
 
       <div className="admin-form-card">
         <form className="admin-form" onSubmit={handleSubmit}>
-          {/* TOP GRID */}
-
           <div className="college-top-grid">
-            {/* LEFT COLUMN */}
-
             <div className="college-left">
               <div className="admin-form-group">
                 <label>University/College Name</label>
@@ -303,12 +372,13 @@ seoTags: college.seoTags.split(","),
               {college.image && (
                 <div className="logo-box">
                   <img
-                    src={
-                      college.image?.startsWith("/uploads")
-                        ? `${import.meta.env.VITE_API_URL}${college.image}`
-                        : `${import.meta.env.VITE_API_URL}/uploads/${college.image}`
-                    }
+                    src={getImageUrl(college.image)}
+                    alt="Logo Preview"
                     className="logo-preview"
+                    onError={(e) => {
+                      e.target.src =
+                        "https://via.placeholder.com/200x120?text=No+Image";
+                    }}
                   />
 
                   <button
@@ -370,17 +440,24 @@ seoTags: college.seoTags.split(","),
               </div>
             </div>
 
-            {/* RIGHT COLUMN */}
-
             <div className="college-right">
               <div className="admin-form-group">
                 <label>University/College Description</label>
-                <textarea
-                  name="description"
-                  rows="12"
-                  value={college.description}
-                  onChange={handleChange}
-                />
+                <div className="quill-wrapper quill-lg">
+                  <ReactQuill
+                    theme="snow"
+                    value={college.description}
+                    onChange={(value) =>
+                      setCollege((prev) => ({
+                        ...prev,
+                        description: value,
+                      }))
+                    }
+                    modules={quillModules}
+                    formats={quillFormats}
+                    placeholder="Enter description..."
+                  />
+                </div>
               </div>
 
               <div className="admin-form-group">
@@ -398,6 +475,7 @@ seoTags: college.seoTags.split(","),
                   name="seoDescription"
                   value={college.seoDescription}
                   onChange={handleChange}
+                  placeholder="Enter SEO description... You can also paste links if needed"
                 />
               </div>
 
@@ -410,8 +488,6 @@ seoTags: college.seoTags.split(","),
                 />
               </div>
 
-              {/* GALLERY */}
-
               <div className="admin-form-group">
                 <label>Gallery Images</label>
                 <input type="file" multiple onChange={handleGalleryUpload} />
@@ -422,12 +498,13 @@ seoTags: college.seoTags.split(","),
                   college.images.map((img, index) => (
                     <div key={index} className="gallery-item">
                       <img
-                        src={
-                          img.startsWith("/uploads")
-                            ? `${import.meta.env.VITE_API_URL}${img}`
-                            : `${import.meta.env.VITE_API_URL}/uploads/${img}`
-                        }
+                        src={getImageUrl(img)}
+                        alt={`Gallery ${index + 1}`}
                         className="gallery-img"
+                        onError={(e) => {
+                          e.target.src =
+                            "https://via.placeholder.com/200x120?text=No+Image";
+                        }}
                       />
 
                       <button
@@ -452,8 +529,6 @@ seoTags: college.seoTags.split(","),
             </div>
           </div>
 
-          {/* STREAMS */}
-
           <div className="full-width-section">
             <div className="stream-header">
               <h3>Select Streams</h3>
@@ -463,6 +538,8 @@ seoTags: college.seoTags.split(","),
                   type="text"
                   placeholder="Search"
                   className="stream-search"
+                  value={streamSearch}
+                  onChange={(e) => setStreamSearch(e.target.value)}
                 />
 
                 <button
@@ -470,7 +547,6 @@ seoTags: college.seoTags.split(","),
                   className="add-stream-btn"
                   onClick={async () => {
                     const name = prompt("Enter Stream Name");
-
                     if (!name) return;
 
                     await axios.post(
@@ -487,7 +563,7 @@ seoTags: college.seoTags.split(","),
             </div>
 
             <div className="streams-grid">
-              {streams.map((stream) => (
+              {visibleStreams.map((stream) => (
                 <div key={stream._id} className="stream-row">
                   <div className="stream-left">
                     <input
@@ -506,7 +582,6 @@ seoTags: college.seoTags.split(","),
                       type="button"
                       onClick={async () => {
                         const newName = prompt("Edit Stream", stream.name);
-
                         if (!newName) return;
 
                         await axios.put(
@@ -541,9 +616,17 @@ seoTags: college.seoTags.split(","),
                 </div>
               ))}
             </div>
-          </div>
 
-          {/* COURSES */}
+            {filteredStreams.length > STREAM_LIMIT && (
+  <button
+    type="button"
+    className="view-more-btn"
+    onClick={() => setShowAllStreams((prev) => !prev)}
+  >
+    {showAllStreams ? "Show Less" : "View All"}
+  </button>
+)}
+          </div>
 
           <div className="full-width-section">
             <div className="stream-header">
@@ -554,6 +637,8 @@ seoTags: college.seoTags.split(","),
                   type="text"
                   placeholder="Search"
                   className="stream-search"
+                  value={courseSearch}
+                  onChange={(e) => setCourseSearch(e.target.value)}
                 />
 
                 <button
@@ -561,7 +646,6 @@ seoTags: college.seoTags.split(","),
                   className="add-stream-btn"
                   onClick={async () => {
                     const name = prompt("Enter Course Name");
-
                     if (!name) return;
 
                     await axios.post(
@@ -578,7 +662,7 @@ seoTags: college.seoTags.split(","),
             </div>
 
             <div className="streams-grid">
-              {courses.map((course) => (
+              {visibleCourses.map((course) => (
                 <div key={course._id} className="stream-row">
                   <div className="stream-left">
                     <input
@@ -596,7 +680,6 @@ seoTags: college.seoTags.split(","),
                       type="button"
                       onClick={async () => {
                         const newName = prompt("Edit Course", course.name);
-
                         if (!newName) return;
 
                         await axios.put(
@@ -631,9 +714,17 @@ seoTags: college.seoTags.split(","),
                 </div>
               ))}
             </div>
-          </div>
 
-          {/* FACILITIES */}
+            {filteredCourses.length > STREAM_LIMIT && (
+  <button
+    type="button"
+    className="view-more-btn"
+    onClick={() => setShowAllCourses((prev) => !prev)}
+  >
+    {showAllCourses ? "Show Less" : "View All"}
+  </button>
+)}
+          </div>
 
           <div className="full-width-section">
             <div className="stream-header">
@@ -644,6 +735,8 @@ seoTags: college.seoTags.split(","),
                   type="text"
                   placeholder="Search"
                   className="stream-search"
+                  value={facilitySearch}
+                  onChange={(e) => setFacilitySearch(e.target.value)}
                 />
 
                 <button
@@ -651,7 +744,6 @@ seoTags: college.seoTags.split(","),
                   className="add-stream-btn"
                   onClick={async () => {
                     const name = prompt("Enter Facility Name");
-
                     if (!name) return;
 
                     await axios.post(
@@ -668,7 +760,7 @@ seoTags: college.seoTags.split(","),
             </div>
 
             <div className="streams-grid">
-              {facilities.map((facility) => (
+              {visibleFacilities.map((facility) => (
                 <div key={facility._id} className="stream-row">
                   <div className="stream-left">
                     <input
@@ -686,7 +778,6 @@ seoTags: college.seoTags.split(","),
                       type="button"
                       onClick={async () => {
                         const newName = prompt("Edit Facility", facility.name);
-
                         if (!newName) return;
 
                         await axios.put(
@@ -721,9 +812,16 @@ seoTags: college.seoTags.split(","),
                 </div>
               ))}
             </div>
+            {filteredFacilities.length > STREAM_LIMIT && (
+  <button
+    type="button"
+    className="view-more-btn"
+    onClick={() => setShowAllFacilities((prev) => !prev)}
+  >
+    {showAllFacilities ? "Show Less" : "View All"}
+  </button>
+)}
           </div>
-
-          {/* PLACEMENTS */}
 
           <div className="full-width-section">
             <div className="stream-header">
@@ -734,6 +832,8 @@ seoTags: college.seoTags.split(","),
                   type="text"
                   placeholder="Search"
                   className="stream-search"
+                  value={placementSearch}
+                  onChange={(e) => setPlacementSearch(e.target.value)}
                 />
 
                 <button
@@ -786,7 +886,7 @@ seoTags: college.seoTags.split(","),
             </div>
 
             <div className="streams-grid">
-              {placements.map((placement) => (
+              {visiblePlacements.map((placement) => (
                 <div key={placement._id} className="stream-row">
                   <div className="stream-left">
                     <input
@@ -803,11 +903,16 @@ seoTags: college.seoTags.split(","),
                       }}
                     >
                       <img
-                        src={`${import.meta.env.VITE_API_URL}${placement.logo}`}
+                        src={getImageUrl(placement.logo)}
+                        alt={placement.name}
                         style={{
                           width: "28px",
                           height: "28px",
                           objectFit: "contain",
+                        }}
+                        onError={(e) => {
+                          e.target.src =
+                            "https://via.placeholder.com/40x40?text=No";
                         }}
                       />
                       <span>{placement.name}</span>
@@ -833,13 +938,13 @@ seoTags: college.seoTags.split(","),
                           "Highest Package",
                           placement.highestPackage || "",
                         );
+
                         const fileInput = document.createElement("input");
                         fileInput.type = "file";
                         fileInput.accept = "image/*";
 
                         fileInput.onchange = async (e) => {
                           const file = e.target.files[0];
-
                           let logo = placement.logo;
 
                           if (file) {
@@ -892,9 +997,17 @@ seoTags: college.seoTags.split(","),
                 </div>
               ))}
             </div>
+            {filteredPlacements.length > STREAM_LIMIT && (
+  <button
+    type="button"
+    className="view-more-btn"
+    onClick={() => setShowAllPlacements((prev) => !prev)}
+  >
+    {showAllPlacements ? "Show Less" : "View All"}
+  </button>
+)}
+            
           </div>
-
-          {/* FEES */}
 
           <div className="fees-section">
             <h3>Fees Structure</h3>

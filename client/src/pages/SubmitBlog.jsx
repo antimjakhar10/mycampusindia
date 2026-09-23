@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { getImageUrl } from "../utils/imageHelper";
 
 function SubmitBlog() {
   const navigate = useNavigate();
@@ -14,17 +15,15 @@ function SubmitBlog() {
 
   const uploadImage = async (e) => {
     const file = e.target.files[0];
+    if (!file) return;
 
     const formData = new FormData();
-
     formData.append("image", file);
 
     const res = await axios.post(
       `${import.meta.env.VITE_API_URL}/upload`,
-      formData,
+      formData
     );
-
-    console.log(res.data);
 
     setImage(res.data.image);
   };
@@ -51,7 +50,6 @@ function SubmitBlog() {
     });
 
     alert("Blog submitted for approval");
-
     navigate("/blogs");
   };
 
@@ -87,7 +85,7 @@ function SubmitBlog() {
           <div>
             <label className="block mb-2 font-medium">Short Description</label>
             <textarea
-              placeholder="Write short blog description..."
+              placeholder="Write short blog description... You can also paste links like https://example.com"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="w-full border rounded-lg p-3"
@@ -98,7 +96,7 @@ function SubmitBlog() {
             <label className="block mb-2 font-medium">Full Blog Content</label>
             <textarea
               rows="10"
-              placeholder="Write full blog article..."
+              placeholder="Write full blog article... You can also paste links like https://example.com"
               value={content}
               onChange={(e) => setContent(e.target.value)}
               className="w-full border rounded-lg p-3"
@@ -118,6 +116,18 @@ function SubmitBlog() {
           <div>
             <label className="block mb-2 font-medium">Blog Image</label>
             <input type="file" onChange={uploadImage} className="w-full" />
+
+            {image && (
+              <img
+                src={getImageUrl(image)}
+                alt="Blog Preview"
+                className="w-[220px] h-[140px] object-cover rounded-lg border mt-4"
+                onError={(e) => {
+                  e.target.src =
+                    "https://via.placeholder.com/300x180?text=No+Image";
+                }}
+              />
+            )}
           </div>
 
           <button className="bg-blue-900 hover:bg-blue-800 text-white px-8 py-3 rounded-lg w-full text-lg">

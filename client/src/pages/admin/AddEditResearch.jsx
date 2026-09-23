@@ -104,7 +104,7 @@ const AddEditResearch = () => {
 
         <textarea
           name="description"
-          placeholder="Short Description"
+          placeholder="Short Description... You can also paste links like https://example.com"
           value={form.description}
           onChange={handleChange}
           rows="4"
@@ -113,7 +113,7 @@ const AddEditResearch = () => {
 
         <textarea
           name="content"
-          placeholder="Full Content (HTML allowed)"
+          placeholder="Full Content (HTML allowed). You can add links like <a href='https://example.com'>Visit</a>"
           value={form.content}
           onChange={handleChange}
           rows="12"

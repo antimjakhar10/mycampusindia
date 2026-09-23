@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getImageUrl } from "../../utils/imageHelper";
 
 function UserBlogs() {
   const [blogs, setBlogs] = useState([]);
@@ -37,7 +38,6 @@ function UserBlogs() {
       ) : (
         <div className="bg-white rounded-xl shadow overflow-x-auto">
           <table className="min-w-[800px] w-full text-left">
-            {/* HEADER */}
             <thead className="bg-gray-100">
               <tr>
                 <th className="p-3">Image</th>
@@ -48,65 +48,57 @@ function UserBlogs() {
               </tr>
             </thead>
 
-            {/* BODY */}
             <tbody>
-              {blogs.map((blog) => {
-                const imageUrl = blog.image?.startsWith("/uploads")
-                  ? `${import.meta.env.VITE_API_URL}${blog.image}`
-                  : `${import.meta.env.VITE_API_URL}/uploads/${blog.image}`;
+              {blogs.map((blog) => (
+                <tr key={blog._id} className="border-t hover:bg-gray-50">
+                  <td className="p-3">
+                    <img
+                      src={getImageUrl(blog.image)}
+                      alt={blog.title}
+                      className="h-14 w-20 object-cover rounded"
+                      onError={(e) => {
+                        e.target.src =
+                          "https://via.placeholder.com/120x80?text=No+Image";
+                      }}
+                    />
+                  </td>
 
-                return (
-                  <tr key={blog._id} className="border-t hover:bg-gray-50">
-                    {/* IMAGE */}
-                    <td className="p-3">
-                      <img
-                        src={imageUrl}
-                        alt={blog.title}
-                        className="h-14 w-20 object-cover rounded"
-                      />
-                    </td>
+                  <td className="p-3 font-medium">{blog.title}</td>
 
-                    {/* TITLE */}
-                    <td className="p-3 font-medium">{blog.title}</td>
+                  <td className="p-3">
+                    {blog.status === "approved" && (
+                      <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs">
+                        Approved
+                      </span>
+                    )}
 
-                    {/* STATUS */}
-                    <td className="p-3">
-                      {blog.status === "approved" && (
-                        <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs">
-                          Approved
-                        </span>
-                      )}
+                    {blog.status === "pending" && (
+                      <span className="bg-yellow-100 text-yellow-700 px-2 py-1 rounded text-xs">
+                        Pending
+                      </span>
+                    )}
 
-                      {blog.status === "pending" && (
-                        <span className="bg-yellow-100 text-yellow-700 px-2 py-1 rounded text-xs">
-                          Pending
-                        </span>
-                      )}
+                    {blog.status === "rejected" && (
+                      <span className="bg-red-100 text-red-700 px-2 py-1 rounded text-xs">
+                        Rejected
+                      </span>
+                    )}
+                  </td>
 
-                      {blog.status === "rejected" && (
-                        <span className="bg-red-100 text-red-700 px-2 py-1 rounded text-xs">
-                          Rejected
-                        </span>
-                      )}
-                    </td>
+                  <td className="p-3 text-sm text-gray-400">
+                    {new Date(blog.createdAt).toLocaleDateString()}
+                  </td>
 
-                    {/* DATE */}
-                    <td className="p-3 text-sm text-gray-400">
-                      {new Date(blog.createdAt).toLocaleDateString()}
-                    </td>
-
-                    {/* ACTION */}
-                    <td className="p-3">
-                      <button
-                        onClick={() => navigate(`/blog/${blog.slug}`)}
-                        className="text-blue-600 text-sm hover:underline"
-                      >
-                        View
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
+                  <td className="p-3">
+                    <button
+                      onClick={() => navigate(`/blog/${blog.slug}`)}
+                      className="text-blue-600 text-sm hover:underline"
+                    >
+                      View
+                    </button>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

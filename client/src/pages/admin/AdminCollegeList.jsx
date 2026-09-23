@@ -1,23 +1,45 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import { FaEdit, FaTrash } from "react-icons/fa";
+import { getImageUrl } from "../../utils/imageHelper";
 import "./AdminCollegeList.css";
+
+const NO_IMAGE = "https://via.placeholder.com/120x80?text=No+Image";
 
 function AdminCollegeList() {
   const [search, setSearch] = useState("");
   const [colleges, setColleges] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchColleges();
   }, []);
 
   const fetchColleges = async () => {
-    const res = await axios.get(
-      `${import.meta.env.VITE_API_URL}/api/colleges/all`
-    );
-    setColleges(res.data);
+    try {
+      const res = await axios.get(
+        `${import.meta.env.VITE_API_URL}/api/colleges/all`
+      );
+      setColleges(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      console.log("FETCH COLLEGES ERROR:", err);
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const filteredColleges = useMemo(() => {
+    const q = search.toLowerCase().trim();
+
+    if (!q) return colleges;
+
+    return colleges.filter((college) =>
+      `${college.name || ""} ${college.location || ""} ${college.status || ""}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [colleges, search]);
 
   const deleteCollege = async (id) => {
     const confirmDelete = window.confirm(
@@ -26,11 +48,35 @@ function AdminCollegeList() {
 
     if (!confirmDelete) return;
 
-    await axios.delete(
-      `${import.meta.env.VITE_API_URL}/api/colleges/${id}`
+    try {
+      await axios.delete(`${import.meta.env.VITE_API_URL}/api/colleges/${id}`);
+
+      setColleges((prev) => prev.filter((college) => college._id !== id));
+    } catch (err) {
+      console.log("DELETE ERROR:", err);
+      alert("Delete failed");
+    }
+  };
+
+  const updateStatus = async (id, newStatus) => {
+    const oldColleges = colleges;
+
+    setColleges((prev) =>
+      prev.map((college) =>
+        college._id === id ? { ...college, status: newStatus } : college
+      )
     );
 
-    fetchColleges();
+    try {
+      await axios.put(
+        `${import.meta.env.VITE_API_URL}/api/colleges/status/${id}`,
+        { status: newStatus }
+      );
+    } catch (err) {
+      console.log("STATUS UPDATE ERROR:", err);
+      setColleges(oldColleges);
+      alert("Status update failed");
+    }
   };
 
   return (
@@ -40,6 +86,7 @@ function AdminCollegeList() {
       <input
         className="search-input"
         placeholder="Search college..."
+        value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
 
@@ -56,56 +103,46 @@ function AdminCollegeList() {
           </thead>
 
           <tbody>
-            {colleges
-              .filter((college) =>
-                college.name
-                  .toLowerCase()
-                  .includes(search.toLowerCase())
-              )
-              .map((college) => (
+            {loading ? (
+              <tr>
+                <td colSpan="5" className="empty-cell">
+                  Loading...
+                </td>
+              </tr>
+            ) : filteredColleges.length === 0 ? (
+              <tr>
+                <td colSpan="5" className="empty-cell">
+                  No colleges found
+                </td>
+              </tr>
+            ) : (
+              filteredColleges.map((college) => (
                 <tr key={college._id}>
                   <td>
                     <img
-                      src={
-                        college.image &&
-                        college.image.startsWith("/uploads")
-                          ? `${import.meta.env.VITE_API_URL}${college.image}`
-                          : `${import.meta.env.VITE_API_URL}/uploads/${college.image}`
-                      }
+                      src={college.image ? getImageUrl(college.image) : NO_IMAGE}
                       className="college-img"
-                      alt="college"
+                      alt={college.name || "College"}
+                      loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = NO_IMAGE;
+                      }}
                     />
                   </td>
 
-                  <td>{college.name}</td>
-                  <td>{college.location}</td>
+                  <td>{college.name || "-"}</td>
+                  <td>{college.location || "-"}</td>
 
-                  {/* 🔥 STATUS DROPDOWN */}
                   <td>
                     <select
-                      value={college.status}
-                      onChange={async (e) => {
-                        const newStatus = e.target.value;
-
-                        await axios.put(
-  `${import.meta.env.VITE_API_URL}/api/colleges/status/${college._id}`,
-  { status: newStatus }
-);
-
-                        fetchColleges();
-                      }}
-                      style={{
-                        padding: "5px 10px",
-                        borderRadius: "6px",
-                        border: "none",
-                        color: "white",
-                        background:
-                          college.status === "approved"
-                            ? "#22c55e"
-                            : college.status === "pending"
-                            ? "#f59e0b"
-                            : "#ef4444",
-                      }}
+                      value={college.status || "pending"}
+                      onChange={(e) =>
+                        updateStatus(college._id, e.target.value)
+                      }
+                      className={`status-select ${
+                        college.status || "pending"
+                      }`}
                     >
                       <option value="pending">Pending</option>
                       <option value="approved">Approved</option>
@@ -113,27 +150,26 @@ function AdminCollegeList() {
                     </select>
                   </td>
 
-                  {/* 🔥 ACTION */}
                   <td>
                     <div className="action-buttons">
                       <Link to={`/admin/edit/${college._id}`}>
-                        <button className="edit-btn">
+                        <button className="edit-btn" type="button">
                           <FaEdit />
                         </button>
                       </Link>
 
                       <button
                         className="delete-btn"
-                        onClick={() =>
-                          deleteCollege(college._id)
-                        }
+                        type="button"
+                        onClick={() => deleteCollege(college._id)}
                       >
                         <FaTrash />
                       </button>
                     </div>
                   </td>
                 </tr>
-              ))}
+              ))
+            )}
           </tbody>
         </table>
       </div>

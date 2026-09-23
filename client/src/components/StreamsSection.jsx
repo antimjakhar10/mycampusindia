@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Link } from "react-router-dom";
 import { FaStar, FaPhoneAlt } from "react-icons/fa";
+import { getImageUrl } from "../utils/imageHelper";
 
 const streams = [
   "View All",
@@ -12,6 +12,26 @@ const streams = [
   "Education",
   "Design",
 ];
+
+const stripHtml = (html = "") => {
+  if (!html) return "";
+  return html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
+const getExcerpt = (html = "", maxLength = 95) => {
+  const text = stripHtml(html);
+  if (!text) return "Explore admission details, fees and courses.";
+  return text.length > maxLength ? `${text.slice(0, maxLength).trim()}...` : text;
+};
 
 const StreamsSection = () => {
   const navigate = useNavigate();
@@ -53,7 +73,6 @@ const StreamsSection = () => {
           We offer you a brighter future
         </p>
 
-        {/* TABS */}
         <div className="flex justify-center flex-wrap gap-4 mb-12">
           {streams.map((stream) => (
             <button
@@ -71,12 +90,9 @@ const StreamsSection = () => {
           ))}
         </div>
 
-        {/* CARDS */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredUniversities.slice(0, visibleCount).map((uni) => {
             const ratings = [4.6, 4.7, 4.8];
-
-            // better random based on full id
             const hash = uni._id
               .split("")
               .reduce((acc, char) => acc + char.charCodeAt(0), 0);
@@ -84,10 +100,7 @@ const StreamsSection = () => {
             const rating = ratings[hash % ratings.length];
             const reviews = 80 + (hash % 120);
 
-            const imageUrl = uni.image.startsWith("/uploads")
-              ? `${import.meta.env.VITE_API_URL}${uni.image}`
-              : `${import.meta.env.VITE_API_URL}/uploads/${uni.image}`;
-
+            const imageUrl = getImageUrl(uni.image);
             const slug = uni.name.toLowerCase().replace(/\s+/g, "-");
 
             const link =
@@ -101,16 +114,16 @@ const StreamsSection = () => {
                 onClick={() => navigate(link)}
                 className="bg-white rounded-xl shadow hover:shadow-xl transition p-6 cursor-pointer"
               >
-                {/* TOP */}
                 <div className="flex justify-between items-start gap-4">
-                  {/* IMAGE */}
                   <img
                     src={imageUrl}
                     alt={uni.name}
                     className="w-16 h-16 object-contain bg-gray-50 rounded"
+                    onError={(e) => {
+                      e.target.src = "https://via.placeholder.com/80";
+                    }}
                   />
 
-                  {/* RATING */}
                   <div className="text-right">
                     <div className="flex justify-end gap-1 text-yellow-400 text-sm">
                       {[1, 2, 3, 4, 5].map((star) => (
@@ -134,47 +147,43 @@ const StreamsSection = () => {
                   </div>
                 </div>
 
-                {/* TITLE */}
-                <h3 className="text-xl font-semibold mt-4 mb-2">{uni.name}</h3>
+                <h3 className="text-xl font-semibold mt-4 mb-2">
+                  {uni.name}
+                </h3>
 
-                {/* LOCATION */}
-                <p className="text-sm text-gray-500 mb-2">📍 {uni.location}</p>
-
-                {/* DESCRIPTION */}
-                <p className="text-gray-600 text-sm mb-4 h-[44px] overflow-hidden leading-5">
-                  {uni.description}
+                <p className="text-sm text-gray-500 mb-2">
+                  📍 {uni.location}
                 </p>
 
-                {/* 🔥 BOTTOM ACTIONS */}
+                <p className="text-gray-600 text-sm mb-4 h-[44px] overflow-hidden leading-5">
+                  {getExcerpt(uni.description, 100)}
+                </p>
+
                 <div className="flex justify-center items-center gap-3 mt-4">
-  {/* VIEW DETAILS */}
-  <button
-    onClick={(e) => {
-      e.stopPropagation();
-      navigate(link);
-    }}
-    className="bg-blue-900 text-white text-xs px-4 py-1.5 rounded"
-  >
-    View Details
-  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(link);
+                    }}
+                    className="bg-blue-900 text-white text-xs px-4 py-1.5 rounded"
+                  >
+                    View Details
+                  </button>
 
-  {/* ENQUIRY */}
-  <button className="bg-gray-200 text-gray-800 text-xs px-4 py-1.5 rounded">
-    Enquiry Now
-  </button>
+                  <button className="bg-gray-200 text-gray-800 text-xs px-4 py-1.5 rounded">
+                    Enquiry Now
+                  </button>
 
-  {/* CALL */}
-  <button className="bg-green-500 text-white text-xs px-4 py-1.5 rounded flex items-center gap-1 hover:bg-green-600 transition">
-    <FaPhoneAlt size={12} />
-    Call Now
-  </button>
-</div>
+                  <button className="bg-green-500 text-white text-xs px-4 py-1.5 rounded flex items-center gap-1 hover:bg-green-600 transition">
+                    <FaPhoneAlt size={12} />
+                    Call Now
+                  </button>
+                </div>
               </div>
             );
           })}
         </div>
 
-        {/* SHOW MORE */}
         {visibleCount < filteredUniversities.length && (
           <div className="text-center mt-10">
             <button

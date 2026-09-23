@@ -2,10 +2,30 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import contactBg from "../assets/bgImage.png";
+import { getImageUrl } from "../utils/imageHelper";
+
+const stripHtml = (html = "") => {
+  if (!html) return "";
+  return html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
+const getExcerpt = (html = "", maxLength = 140) => {
+  const text = stripHtml(html);
+  if (!text) return "";
+  return text.length > maxLength ? `${text.slice(0, maxLength).trim()}...` : text;
+};
 
 function BlogsPage() {
   const [blogs, setBlogs] = useState([]);
-
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -13,6 +33,10 @@ function BlogsPage() {
       .get(`${import.meta.env.VITE_API_URL}/api/bloguser/approved`)
       .then((res) => {
         setBlogs(res.data);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error("Error fetching blogs:", err);
         setLoading(false);
       });
   }, []);
@@ -23,8 +47,6 @@ function BlogsPage() {
 
   return (
     <div className="w-full">
-      {/* HERO SECTION */}
-
       <div
         className="h-[260px] bg-cover bg-center flex items-center justify-center mt-[115px] relative"
         style={{ backgroundImage: `url(${contactBg})` }}
@@ -33,7 +55,6 @@ function BlogsPage() {
 
         <div className="relative text-center text-white">
           <h1 className="text-4xl font-bold">Blogs</h1>
-
           <p className="mt-2 text-lg">Latest news, articles and updates</p>
         </div>
       </div>
@@ -58,10 +79,10 @@ function BlogsPage() {
               className="bg-white rounded-xl shadow hover:shadow-xl hover:-translate-y-1 transition duration-300 overflow-hidden block"
             >
               <img
-                src={`${import.meta.env.VITE_API_URL}${blog.image}`}
+                src={getImageUrl(blog.image)}
                 alt={blog.title}
                 onError={(e) => {
-                  e.target.src = "https://via.placeholder.com/400x250";
+                  e.target.src = "https://via.placeholder.com/400x250?text=No+Image";
                 }}
                 className="w-full h-48 object-cover"
               />
@@ -71,10 +92,12 @@ function BlogsPage() {
                   By {blog.author || "Admin"}
                 </p>
 
-                <h3 className="text-xl font-semibold mb-2">{blog.title}</h3>
+                <h3 className="text-xl font-semibold mb-2 line-clamp-3">
+                  {blog.title}
+                </h3>
 
                 <p className="text-gray-600 text-sm mb-4 line-clamp-3">
-                  {blog.description}
+                  {getExcerpt(blog.description, 145)}
                 </p>
 
                 <span className="text-blue-900 font-medium">Read More →</span>

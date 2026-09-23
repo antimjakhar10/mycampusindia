@@ -294,6 +294,33 @@
   font-size: 13px;
 }
 
+.quill-wrapper .ql-toolbar {
+  border: 1px solid #dbe2ea;
+  border-radius: 8px 8px 0 0;
+  background: #fff;
+}
+
+.quill-wrapper .ql-container {
+  border: 1px solid #dbe2ea;
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  min-height: 220px;
+  font-size: 14px;
+  background: #fff;
+}
+
+.quill-wrapper .ql-editor {
+  min-height: 180px;
+}
+
+.quill-wrapper.quill-lg .ql-container {
+  min-height: 300px;
+}
+
+.quill-wrapper.quill-lg .ql-editor {
+  min-height: 260px;
+}
+
 /* MOBILE */
 
 @media (max-width: 900px) {

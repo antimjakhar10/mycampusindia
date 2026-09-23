@@ -7,6 +7,9 @@ const TopCourses = () => {
   const [activeTab, setActiveTab] = useState("colleges");
   const [categories, setCategories] = useState([]);
 
+  const HOME_LIMIT = 20;
+const visibleCategories = categories.slice(0, HOME_LIMIT);
+
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -98,7 +101,7 @@ const TopCourses = () => {
 
             {/* GRID */}
             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 px-1">
-              {categories.map((item, index) => (
+              {visibleCategories.map((item, index) => (
                 <div
                   key={index}
                   onClick={() =>
@@ -126,6 +129,17 @@ const TopCourses = () => {
                 </div>
               ))}
             </div>
+
+            {categories.length > HOME_LIMIT && (
+  <div className="text-center mt-10">
+    <button
+      onClick={() => navigate("/universities")}
+      className="px-8 py-3 rounded-lg bg-green-500 text-white font-semibold hover:bg-green-600 transition"
+    >
+      View All Universities →
+    </button>
+  </div>
+)}
           </div>
 
           {/* RIGHT FORM */}

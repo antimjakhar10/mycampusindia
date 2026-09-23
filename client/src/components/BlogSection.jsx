@@ -1,5 +1,18 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getImageUrl } from "../utils/imageHelper";
+
+const getPlainText = (html = "", limit = 135) => {
+  const temp = document.createElement("div");
+  temp.innerHTML = html;
+
+  const text = (temp.textContent || temp.innerText || "")
+    .replace(/\u00a0/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return text.length > limit ? text.slice(0, limit).trim() + "..." : text;
+};
 
 const BlogSection = () => {
   const [blogs, setBlogs] = useState([]);
@@ -9,24 +22,22 @@ const BlogSection = () => {
     fetch(`${import.meta.env.VITE_API_URL}/api/blogs`)
       .then((res) => res.json())
       .then((data) => {
-  const sorted = data.sort(
-    (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
-  );
+        const sorted = [...data].sort(
+          (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+        );
 
-  setBlogs(sorted.slice(0, 3));
-});
+        setBlogs(sorted.slice(0, 3));
+      })
+      .catch((err) => console.error("Blogs fetch error:", err));
   }, []);
 
   const handleClick = (blog) => {
-    const slug = blog.title.toLowerCase().replace(/\s+/g, "-");
-    navigate(`/blog/${slug}`);
+    navigate(`/blog/${blog.slug}`);
   };
 
   return (
     <section className="py-16 bg-gray-50">
       <div className="max-w-7xl mx-auto px-4">
-
-        {/* HEADER */}
         <div className="mb-10">
           <div className="w-12 h-1 bg-green-500 mb-2"></div>
 
@@ -39,7 +50,6 @@ const BlogSection = () => {
           </p>
         </div>
 
-        {/* BLOG GRID */}
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
           {blogs.map((blog) => (
             <div
@@ -47,27 +57,23 @@ const BlogSection = () => {
               onClick={() => handleClick(blog)}
               className="bg-white rounded-xl shadow hover:shadow-xl transition cursor-pointer overflow-hidden"
             >
-              {/* IMAGE */}
               <img
-                src={
-                  blog.image
-                    ? blog.image.startsWith("/uploads")
-                      ? `${import.meta.env.VITE_API_URL}${blog.image}`
-                      : `${import.meta.env.VITE_API_URL}/uploads/${blog.image}`
-                    : "https://via.placeholder.com/400x250"
-                }
-                alt={blog.title}
+                src={getImageUrl(blog.image)}
+                alt={getPlainText(blog.title || "Blog image", 80)}
                 className="w-full h-48 object-cover"
+                onError={(e) => {
+                  e.currentTarget.src =
+                    "https://via.placeholder.com/400x250?text=No+Image";
+                }}
               />
 
-              {/* CONTENT */}
               <div className="p-5">
                 <h3 className="text-lg font-semibold mb-2 line-clamp-2">
-                  {blog.title}
+                  {getPlainText(blog.title || "", 80)}
                 </h3>
 
                 <p className="text-gray-600 text-sm mb-4 line-clamp-3">
-                  {blog.description}
+                  {getPlainText(blog.description || blog.content || "", 135)}
                 </p>
 
                 <span className="text-green-600 font-medium text-sm">
@@ -77,7 +83,6 @@ const BlogSection = () => {
             </div>
           ))}
         </div>
-
       </div>
     </section>
   );
